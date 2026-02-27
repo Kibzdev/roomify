@@ -1,5 +1,7 @@
 import type { Route } from "./+types/home";
 import Navbar from "../../components/Navbar";
+import {ArrowRight, Layers} from "lucide-react";
+import Button from "../../components/ui/Button";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -12,7 +14,42 @@ export default function Home() {
   return (
       <div className="home p-10 space-y-4">
          <Navbar/>
-        <h1 className="text-3xl text-indigo-700 font-extrabold">Home</h1>
+
+          <section className="hero">
+              <div className="announce">
+                  <div className="pulse"></div>
+                  <p>Introducing Roomify 2.0</p>
+              </div>
+              <h1>Build Beautiful spaces at the speed of thought with Roomify</h1>
+              <p className="subtitle">
+                  Roomify is an AI-first design environment that helps you
+                  visualize, render and ship architectural Projects faster than
+                  ever
+              </p>
+               <div className="actions">
+                <a href="#upload" className="cta">
+                    Start Buiding <ArrowRight className="icon"/>
+                </a>
+                <Button variant="outline" size="lg">
+                    Watch Demo
+                </Button>
+               </div>
+              <div id="upload" className="upload-shell">
+                  <div className="grid-overlay"/>
+                  <div className="upload-card">
+                      <div className="upload-head">
+                          <div className="upload-icon">
+                              <Layers className="icon"/>
+                          </div>
+                          <h3>Upload your floor plan</h3>
+                          <p>Supports JPG, PNG, formats up to 10mb</p>
+                      </div>
+                    <p>Upload Images</p>
+                  </div>
+
+              </div>
+          </section>
+
 
       </div>
   )
