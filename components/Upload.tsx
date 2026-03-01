@@ -1,13 +1,20 @@
 import React, {useState} from 'react'
 import {useOutletContext} from "react-router";
 import {CheckCircle, CheckCircle2, ImageIcon, UploadIcon} from "lucide-react";
-import {PROGRESS_INTERVAL_MS, PROGRESS_STEP, REDIRECT_DELAY_MS} from "../lib/constants";
+import {
+    ALLOWED_FILE_TYPES,
+    MAX_FILE_SIZE_BYTES,
+    PROGRESS_INTERVAL_MS,
+    PROGRESS_STEP,
+    REDIRECT_DELAY_MS
+} from "../lib/constants";
 
 interface UploadProps {
     onComplete: (base64: string) => void;
+    onError?: (error: string) => void;
 }
 
-const Upload = ({onComplete}: UploadProps) => {
+const Upload = ({onComplete, onError}: UploadProps) => {
     const [file, setFile] = useState<File | null>(null);
     const [isDragging, setIsDragging] = useState(false)
     const [progress, setProgress] = useState(0);
@@ -16,23 +23,55 @@ const Upload = ({onComplete}: UploadProps) => {
     const processFile = (files: FileList | null) => {
         if (!files || files.length === 0 || !isSignedIn) return;
         const selectedFile = files[0];
+
+        // Validation
+        if (!ALLOWED_FILE_TYPES.includes(selectedFile.type)) {
+            onError?.("Invalid file type. Please upload a JPG or PNG.");
+            return;
+        }
+
+        if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
+            onError?.("File too large. Maximum size is 10MB.");
+            return;
+        }
+
         setFile(selectedFile);
+        setProgress(0);
 
         const reader = new FileReader();
+        let interval: NodeJS.Timeout | null = null;
+
+        const clearAndReset = () => {
+            if (interval) clearInterval(interval);
+            setFile(null);
+            setProgress(0);
+        };
+
         reader.onload = (e) => {
             const base64 = e.target?.result as string;
             let currentProgress = 0;
-            const interval = setInterval(() => {
+            interval = setInterval(() => {
                 currentProgress += PROGRESS_STEP;
                 setProgress(currentProgress);
                 if (currentProgress >= 100) {
-                    clearInterval(interval);
+                    if (interval) clearInterval(interval);
                     setTimeout(() => {
                         onComplete(base64);
                     }, REDIRECT_DELAY_MS);
                 }
             }, PROGRESS_INTERVAL_MS);
         }
+
+        reader.onerror = () => {
+            clearAndReset();
+            onError?.("Error reading file.");
+        };
+
+        reader.onabort = () => {
+            clearAndReset();
+            onError?.("File reading aborted.");
+        };
+
         reader.readAsDataURL(selectedFile);
     }
 
@@ -87,7 +126,7 @@ const Upload = ({onComplete}: UploadProps) => {
                             ) : ("Sign in or Sign up with Puter to upload")}
                         </p>
                         <p className="help">
-                            Maximum file size 50MB.
+                            Maximum file size 10MB.
                         </p>
                     </div>
                 </div>
